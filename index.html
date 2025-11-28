@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Student Attendance - Demo</title>
+    <style>
+      body { font-family: Arial, Helvetica, sans-serif; padding: 20px; background:#f7f8fa; }
+      .card { background: #fff; padding: 18px; border-radius: 8px; box-shadow: 0 1px 4px rgba(15,15,15,0.08); max-width:900px; margin:auto }
+      h1 { margin-top: 0 }
+      .students { display: grid; grid-template-columns: 1fr 200px; gap: 8px; align-items: center; }
+      .student { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom: 1px solid #eee }
+      .student:last-child { border-bottom: none }
+      button { padding:6px 10px; border-radius:4px; border:1px solid transparent; cursor:pointer }
+      .present { background:#e6ffed; color:#027a3b; border-color:#b9f1c6 }
+      .absent { background:#fff0f0; color:#9b1a1a; border-color:#f3c2c2 }
+      .muted { background:#f0f4ff; color:#1f3c88; border-color:#d7defa }
+      table { width:100%; border-collapse:collapse; margin-top:14px }
+      th, td { text-align:left; padding:8px; border-bottom:1px solid #eee }
+      .controls { display:flex; gap:8px; margin-top:12px }
+      .summary { margin-top:12px }
+      .count { font-weight:700 }
+      @media (max-width:640px){ .students{grid-template-columns: 1fr;} .controls{flex-direction:column} }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>Student Attendance</h1>
+      <p>Mark students as present or absent. Uses React's <code>useReducer</code> to manage attendance state with actions: <code>MARK_PRESENT</code>, <code>MARK_ABSENT</code>, <code>RESET</code>.</p>
+
+      <div id="root"></div>
+    </div>
+
+    <!-- React + Babel (for quick demo). In production use a bundler. -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/babel-standalone@6.26.0/babel.min.js"></script>
+
+    <script type="text/babel">
+      const { useReducer, useMemo } = React;
+
+      // Sample students list - can be replaced by props or API data
+      const STUDENTS = [
+        { id: 1, name: 'Aisha Khan' },
+        { id: 2, name: 'David Lee' },
+        { id: 3, name: 'Maria Rodriguez' },
+        { id: 4, name: 'Jamal Brown' },
+        { id: 5, name: 'Priya Patel' }
+      ];
+
+      // Initial state: array of {id, name, status}
+      function makeInitialState(students){
+        return students.map(s => ({ ...s, status: 'Not marked' }));
+      }
+
+      // Actions: MARK_PRESENT, MARK_ABSENT, RESET
+      function reducer(state, action){
+        switch(action.type){
+          case 'MARK_PRESENT':
+            return state.map(s => s.id === action.payload ? { ...s, status: 'Present' } : s);
+          case 'MARK_ABSENT':
+            return state.map(s => s.id === action.payload ? { ...s, status: 'Absent' } : s);
+          case 'RESET':
+            return state.map(s => ({ ...s, status: 'Not marked' }));
+          default:
+            return state;
+        }
+      }
+
+      function AttendanceApp(){
+        const [students, dispatch] = useReducer(reducer, STUDENTS, makeInitialState);
+
+        const counts = useMemo(() => {
+          const summary = { Present:0, Absent:0, 'Not marked':0 };
+          for(const s of students){
+            summary[s.status] = (summary[s.status] || 0) + 1;
+          }
+          return summary;
+        }, [students]);
+
+        return (
+          <div>
+            <div className="students">
+              <div>
+                {students.map(s => (
+                  <div key={s.id} className="student">
+                    <div>
+                      <div style={{fontWeight:700}}>{s.name}</div>
+                      <div style={{fontSize:12, color:'#666'}}>{`Status: ${s.status}`}</div>
+                    </div>
+                    <div style={{display:'flex', gap:6}}>
+                      <button
+                        className={`present`}
+                        onClick={() => dispatch({type:'MARK_PRESENT', payload: s.id})}
+                        aria-label={`Mark ${s.name} present`}
+                      >Present</button>
+
+                      <button
+                        className={`absent`}
+                        onClick={() => dispatch({type:'MARK_ABSENT', payload: s.id})}
+                        aria-label={`Mark ${s.name} absent`}
+                      >Absent</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <div style={{display:'flex', justifyContent:'flex-end'}}>
+                  <div className="controls">
+                    <button className="muted" onClick={() => dispatch({type:'RESET'})}>Reset</button>
+                  </div>
+                </div>
+
+                <div className="summary">
+                  <div>Summary:</div>
+                  <div style={{marginTop:6}}><span className="count">Present: {counts.Present}</span></div>
+                  <div>Absent: {counts.Absent}</div>
+                  <div>Not marked: {counts['Not marked']}</div>
+
+                  <table aria-label="Final attendance table">
+                    <thead>
+                      <tr><th>Student</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                      {students.map(s => (
+                        <tr key={s.id}>
+                          <td>{s.name}</td>
+                          <td>{s.status}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<AttendanceApp />);
+    </script>
+  </body>
+</html>
